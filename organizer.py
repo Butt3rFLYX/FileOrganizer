@@ -41,6 +41,10 @@ def organize_directory(directory_path):
             # If a target folder is found, proceed to move the file
             if target_folder:
                 target_directory = os.path.join(directory_path, target_folder)
+                if os.path.lexists(target_directory) and not os.path.isdir(target_directory):
+                    # A file with the same name as the category folder is in the way.
+                    print(f"Skipping {entry_name}: '{target_folder}' exists but is not a folder.")
+                    continue
                 os.makedirs(target_directory, exist_ok=True)
 
                 # Prepare destination path and handle name collisions
