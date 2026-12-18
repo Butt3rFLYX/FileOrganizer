@@ -44,3 +44,13 @@ def test_main_uses_the_given_folder(tmp_path, capsys):
 def test_main_rejects_missing_folder(tmp_path, capsys):
     assert organizer.main([str(tmp_path / "does-not-exist")]) == 1
     assert "is not a folder" in capsys.readouterr().err
+
+
+def test_file_named_like_a_category_folder_does_not_crash(tmp_path, capsys):
+    (tmp_path / "Images").write_text("not a folder")
+    make(tmp_path, "photo.png", "scan.pdf")
+    assert organizer.organize_directory(str(tmp_path)) == 1
+    assert (tmp_path / "Images").read_text() == "not a folder"
+    assert (tmp_path / "photo.png").exists()
+    assert (tmp_path / "Documents" / "scan.pdf").exists()
+    assert "Skipping photo.png" in capsys.readouterr().out
