@@ -1,0 +1,46 @@
+import organizer
+
+
+def make(folder, *names):
+    for name in names:
+        (folder / name).write_text(name)
+
+
+def test_sorts_files_into_category_folders(tmp_path):
+    make(tmp_path, "photo.JPG", "scan.pdf", "setup.exe", "backup.zip", "notes.txt")
+    assert organizer.organize_directory(str(tmp_path)) == 4
+    assert (tmp_path / "Images" / "photo.JPG").exists()
+    assert (tmp_path / "Documents" / "scan.pdf").exists()
+    assert (tmp_path / "Software" / "setup.exe").exists()
+    assert (tmp_path / "Archives" / "backup.zip").exists()
+    # Unknown types stay where they are.
+    assert (tmp_path / "notes.txt").exists()
+
+
+def test_name_collision_gets_a_number_suffix(tmp_path):
+    (tmp_path / "Images").mkdir()
+    (tmp_path / "Images" / "a.png").write_text("old")
+    (tmp_path / "Images" / "a_1.png").write_text("old too")
+    make(tmp_path, "a.png")
+    organizer.organize_directory(str(tmp_path))
+    assert (tmp_path / "Images" / "a.png").read_text() == "old"
+    assert (tmp_path / "Images" / "a_1.png").read_text() == "old too"
+    assert (tmp_path / "Images" / "a_2.png").read_text() == "a.png"
+
+
+def test_subfolders_are_left_alone(tmp_path):
+    (tmp_path / "trip.png").mkdir()
+    assert organizer.organize_directory(str(tmp_path)) == 0
+    assert (tmp_path / "trip.png").is_dir()
+
+
+def test_main_uses_the_given_folder(tmp_path, capsys):
+    make(tmp_path, "doc.docx")
+    assert organizer.main([str(tmp_path)]) == 0
+    assert (tmp_path / "Documents" / "doc.docx").exists()
+    assert "Moved 1 files." in capsys.readouterr().out
+
+
+def test_main_rejects_missing_folder(tmp_path, capsys):
+    assert organizer.main([str(tmp_path / "does-not-exist")]) == 1
+    assert "is not a folder" in capsys.readouterr().err
