@@ -1,5 +1,7 @@
+import argparse
 import os
 import shutil
+import sys
 
 
 def organize_directory(directory_path):
@@ -56,9 +58,21 @@ def organize_directory(directory_path):
 
     # Print summary of moved files
     print(f"Moved {moved_files_count} files.")
+    return moved_files_count
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Sort the files in a folder into subfolders by file type.")
+    parser.add_argument("directory", help="the folder to organize, for example ~/Downloads")
+    args = parser.parse_args(argv)
+
+    path = os.path.expanduser(args.directory)
+    if not os.path.isdir(path):
+        print(f"Error: {path} is not a folder.", file=sys.stderr)
+        return 1
+    organize_directory(path)
+    return 0
 
 
 if __name__ == "__main__":
-    # Specify the path to the directory you want to organize
-    path = "/path/to/Downloads"  # Replace this with the actual path
-    organize_directory(path)
+    sys.exit(main())
