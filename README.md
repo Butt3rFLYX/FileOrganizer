@@ -10,7 +10,7 @@ To run the script, pass the folder you want to tidy as an argument:
 python organizer.py ~/Downloads
 ```
 
-The script will create the necessary subfolders and move the files accordingly. Files with other extensions and subfolders are left where they are. When it finishes, it prints a summary of how many files were moved.
+The script will create the necessary subfolders and move the files accordingly. Files with other extensions, links (symlinks) and subfolders are left where they are. When it finishes, it prints a summary of how many files were moved.
 
 ## Running the tests
 
