@@ -1,7 +1,19 @@
 import argparse
+import errno
 import os
 import shutil
 import sys
+
+
+def move_file(source, destination):
+    """Move a file by renaming it, so a failed move never leaves a second copy behind."""
+    try:
+        os.rename(source, destination)
+    except OSError as error:
+        if error.errno != errno.EXDEV:
+            raise
+        # The category folder is a link to another drive: the file has to be copied.
+        shutil.move(source, destination)
 
 
 def organize_directory(directory_path):
@@ -46,7 +58,11 @@ def organize_directory(directory_path):
                     # A file with the same name as the category folder is in the way.
                     print(f"Skipping {entry_name}: '{target_folder}' exists but is not a folder.")
                     continue
-                os.makedirs(target_directory, exist_ok=True)
+                try:
+                    os.makedirs(target_directory, exist_ok=True)
+                except OSError as error:
+                    print(f"Could not move {entry_name}: {error}")
+                    continue
 
                 # Prepare destination path and handle name collisions
                 destination_path = os.path.join(target_directory, entry_name)
@@ -58,7 +74,12 @@ def organize_directory(directory_path):
                     suffix += 1
 
                 # Move the file and update the counter
-                shutil.move(entry_path, destination_path)
+                try:
+                    move_file(entry_path, destination_path)
+                except OSError as error:
+                    # For example no permission, or the file is open in another program.
+                    print(f"Could not move {entry_name}: {error}")
+                    continue
                 moved_files_count += 1
 
     # Print summary of moved files

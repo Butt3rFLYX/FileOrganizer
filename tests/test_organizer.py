@@ -1,3 +1,5 @@
+import errno
+
 import organizer
 
 
@@ -72,3 +74,47 @@ def test_broken_link_in_the_target_folder_is_not_replaced(tmp_path):
     organizer.organize_directory(str(tmp_path))
     assert (tmp_path / "Images" / "a.png").is_symlink()
     assert (tmp_path / "Images" / "a_1.png").read_text() == "a.png"
+
+
+def fail_rename_of(monkeypatch, name, error_number):
+    real_rename = organizer.os.rename
+
+    def rename(source, destination):
+        if source.endswith(name):
+            raise OSError(error_number, "simulated error")
+        return real_rename(source, destination)
+
+    monkeypatch.setattr(organizer.os, "rename", rename)
+
+
+def test_one_file_that_cannot_be_moved_does_not_stop_the_rest(tmp_path, monkeypatch, capsys):
+    make(tmp_path, "a.zip", "b.png", "c.pdf")
+    fail_rename_of(monkeypatch, "b.png", errno.EACCES)
+    assert organizer.organize_directory(str(tmp_path)) == 2
+    assert (tmp_path / "b.png").exists()
+    assert list((tmp_path / "Images").iterdir()) == []  # no second copy
+    assert (tmp_path / "Archives" / "a.zip").exists()
+    assert (tmp_path / "Documents" / "c.pdf").exists()
+    out = capsys.readouterr().out
+    assert "Could not move b.png" in out
+    assert "Moved 2 files." in out
+
+
+def test_file_is_copied_when_the_category_folder_is_on_another_drive(tmp_path, monkeypatch):
+    make(tmp_path, "b.png")
+    fail_rename_of(monkeypatch, "b.png", errno.EXDEV)
+    assert organizer.organize_directory(str(tmp_path)) == 1
+    assert not (tmp_path / "b.png").exists()
+    assert (tmp_path / "Images" / "b.png").read_text() == "b.png"
+
+
+def test_category_folder_that_cannot_be_created_is_reported(tmp_path, monkeypatch, capsys):
+    make(tmp_path, "b.png")
+
+    def makedirs(path, exist_ok=False):
+        raise PermissionError(errno.EACCES, "Permission denied")
+
+    monkeypatch.setattr(organizer.os, "makedirs", makedirs)
+    assert organizer.organize_directory(str(tmp_path)) == 0
+    assert (tmp_path / "b.png").exists()
+    assert "Could not move b.png" in capsys.readouterr().out
