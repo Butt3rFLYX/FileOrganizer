@@ -25,8 +25,9 @@ def organize_directory(directory_path):
     for entry_name in os.listdir(directory_path):
         entry_path = os.path.join(directory_path, entry_name)
 
-        # Process only if the entry is a file
-        if os.path.isfile(entry_path):
+        # Process only real files. Links stay where they are: a relative link
+        # would no longer find its file after being moved.
+        if os.path.isfile(entry_path) and not os.path.islink(entry_path):
             # Extract the file extension and convert to lowercase
             _, extension = os.path.splitext(entry_name)
             extension = extension.lower()
@@ -51,7 +52,7 @@ def organize_directory(directory_path):
                 destination_path = os.path.join(target_directory, entry_name)
                 base_name, ext = os.path.splitext(entry_name)
                 suffix = 1
-                while os.path.exists(destination_path):
+                while os.path.lexists(destination_path):  # lexists also sees broken links
                     new_name = f"{base_name}_{suffix}{ext}"
                     destination_path = os.path.join(target_directory, new_name)
                     suffix += 1
