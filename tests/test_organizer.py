@@ -118,3 +118,14 @@ def test_category_folder_that_cannot_be_created_is_reported(tmp_path, monkeypatc
     assert organizer.organize_directory(str(tmp_path)) == 0
     assert (tmp_path / "b.png").exists()
     assert "Could not move b.png" in capsys.readouterr().out
+
+
+def test_main_explains_a_folder_that_cannot_be_read(tmp_path, monkeypatch, capsys):
+    def no_permission(path):
+        raise PermissionError(errno.EACCES, "Permission denied", path)
+
+    monkeypatch.setattr(organizer.os, "listdir", no_permission)
+    assert organizer.main([str(tmp_path)]) == 1
+    error = capsys.readouterr().err
+    assert "could not read" in error
+    assert "Permission denied" in error

@@ -20,6 +20,7 @@ def organize_directory(directory_path):
     """
     This function organizes files in a specified directory by their extensions.  
     It creates subfolders for different categories and moves files accordingly.  
+    Returns the number of moved files, or None if the directory cannot be read.  
     """
 
     # Mapping of categories to their associated file extensions
@@ -30,11 +31,18 @@ def organize_directory(directory_path):
         'Archives': ['.zip']
     }
 
+    try:
+        entry_names = os.listdir(directory_path)
+    except OSError as error:
+        # For example no permission to look into the folder.
+        print(f"Error: could not read {directory_path}: {error.strerror}", file=sys.stderr)
+        return None
+
     # Counter for the number of files moved
     moved_files_count = 0
 
     # Iterate through all entries in the directory
-    for entry_name in os.listdir(directory_path):
+    for entry_name in entry_names:
         entry_path = os.path.join(directory_path, entry_name)
 
         # Process only real files. Links stay where they are: a relative link
@@ -96,7 +104,8 @@ def main(argv=None):
     if not os.path.isdir(path):
         print(f"Error: {path} is not a folder.", file=sys.stderr)
         return 1
-    organize_directory(path)
+    if organize_directory(path) is None:
+        return 1
     return 0
 
 
