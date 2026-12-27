@@ -128,4 +128,6 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    # A file name with characters the terminal cannot show must not stop the program.
+    sys.stdout.reconfigure(errors="replace")
     sys.exit(main())

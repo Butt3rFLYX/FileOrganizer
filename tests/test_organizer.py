@@ -1,4 +1,7 @@
 import errno
+import os
+import subprocess
+import sys
 
 import organizer
 
@@ -136,7 +139,7 @@ def test_dry_run_shows_the_moves_but_changes_nothing(tmp_path, capsys):
     assert organizer.main([str(tmp_path), "--dry-run"]) == 0
     assert sorted(entry.name for entry in tmp_path.iterdir()) == ["notes.txt", "photo.png"]
     out = capsys.readouterr().out
-    assert f"photo.png -> {organizer.os.path.join('Images', 'photo.png')}" in out
+    assert f"photo.png -> {os.path.join('Images', 'photo.png')}" in out
     assert "notes.txt" not in out
     assert "Would move 1 files. Nothing was changed." in out
 
@@ -150,9 +153,20 @@ def test_dry_run_shows_the_same_names_as_the_real_run(tmp_path, monkeypatch, cap
     organizer.organize_directory(str(tmp_path), dry_run=True)
     out = capsys.readouterr().out
     images = tmp_path / "Images"
-    assert f"a.png -> {organizer.os.path.join('Images', 'a_1.png')}" in out
-    assert f"a_1.png -> {organizer.os.path.join('Images', 'a_1_1.png')}" in out
+    assert f"a.png -> {os.path.join('Images', 'a_1.png')}" in out
+    assert f"a_1.png -> {os.path.join('Images', 'a_1_1.png')}" in out
 
     organizer.organize_directory(str(tmp_path))
     assert (images / "a_1.png").read_text() == "a.png"
     assert (images / "a_1_1.png").read_text() == "a_1.png"
+
+
+def test_file_name_the_terminal_cannot_show_does_not_stop_the_preview(tmp_path):
+    make(tmp_path, "写真.png", "scan.pdf")
+    result = subprocess.run(
+        [sys.executable, organizer.__file__, str(tmp_path), "--dry-run"],
+        env={**os.environ, "PYTHONIOENCODING": "cp1252"},
+        capture_output=True,
+    )
+    assert result.returncode == 0
+    assert b"Would move 2 files." in result.stdout
