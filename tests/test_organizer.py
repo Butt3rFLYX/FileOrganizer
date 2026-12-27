@@ -129,3 +129,30 @@ def test_main_explains_a_folder_that_cannot_be_read(tmp_path, monkeypatch, capsy
     error = capsys.readouterr().err
     assert "could not read" in error
     assert "Permission denied" in error
+
+
+def test_dry_run_shows_the_moves_but_changes_nothing(tmp_path, capsys):
+    make(tmp_path, "photo.png", "notes.txt")
+    assert organizer.main([str(tmp_path), "--dry-run"]) == 0
+    assert sorted(entry.name for entry in tmp_path.iterdir()) == ["notes.txt", "photo.png"]
+    out = capsys.readouterr().out
+    assert f"photo.png -> {organizer.os.path.join('Images', 'photo.png')}" in out
+    assert "notes.txt" not in out
+    assert "Would move 1 files. Nothing was changed." in out
+
+
+def test_dry_run_shows_the_same_names_as_the_real_run(tmp_path, monkeypatch, capsys):
+    # "a.png" has to become "a_1.png", so the file already called "a_1.png" needs another name.
+    (tmp_path / "Images").mkdir()
+    make(tmp_path / "Images", "a.png")
+    make(tmp_path, "a.png", "a_1.png")
+    monkeypatch.setattr(organizer.os, "listdir", lambda path: ["Images", "a.png", "a_1.png"])
+    organizer.organize_directory(str(tmp_path), dry_run=True)
+    out = capsys.readouterr().out
+    images = tmp_path / "Images"
+    assert f"a.png -> {organizer.os.path.join('Images', 'a_1.png')}" in out
+    assert f"a_1.png -> {organizer.os.path.join('Images', 'a_1_1.png')}" in out
+
+    organizer.organize_directory(str(tmp_path))
+    assert (images / "a_1.png").read_text() == "a.png"
+    assert (images / "a_1_1.png").read_text() == "a_1.png"
