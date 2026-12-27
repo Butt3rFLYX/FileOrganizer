@@ -10,7 +10,15 @@ To run the script, pass the folder you want to tidy as an argument:
 python organizer.py ~/Downloads
 ```
 
-The script will create the necessary subfolders and move the files accordingly. Files with other extensions, links (symlinks) and subfolders are left where they are. When it finishes, it prints a summary of how many files were moved.
+To see first what would happen, add `--dry-run`. The script then only lists the files with their new places and changes nothing:
+
+```
+python organizer.py ~/Downloads --dry-run
+```
+
+If names differ only in upper and lower case (`A.png` and `a.png`), the number suffix in the real run can be different from the preview.
+
+Without `--dry-run`, the script will create the necessary subfolders and move the files accordingly. Files with other extensions, links (symlinks) and subfolders are left where they are. When it finishes, it prints a summary of how many files were moved.
 
 ## Running the tests
 
